@@ -32,10 +32,11 @@ async def ping(interaction: discord.Interaction):
     name="verify",
     description="Verify yourself using your admission letter."
 )
-async def verify(interaction: discord.Interaction):
-    if interaction.channel.name != VERIFY_CHANNEL_NAME:
+async def verify(interaction: discord.Interaction,
+                pal: discord.Attachment):
+    if not pal.filename.lower().endswith(".pdf"):
         await interaction.response.send_message(
-            f"❌ Please use #{VERIFY_CHANNEL_NAME} channel to verify.",
+            "❌ Please upload a PDF.",
             ephemeral=True
         )
         return
