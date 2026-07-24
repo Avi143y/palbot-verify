@@ -28,48 +28,27 @@ bot = commands.Bot(
 async def ping(interaction: discord.Interaction):
     await interaction.response.send_message("🏓 Pong!")
 
-@bot.tree.command(
-    name="verify",
-    description="Verify yourself using your admission letter."
-)
-async def verify(interaction: discord.Interaction,
-                pal: discord.Attachment):
+@app_commands.command(name="verify")
+async def verify(
+    interaction: discord.Interaction,
+    pal: discord.Attachment
+):
     if not pal.filename.lower().endswith(".pdf"):
         await interaction.response.send_message(
             "❌ Please upload a PDF.",
             ephemeral=True
         )
         return
-    await interaction.response.send_message(
-        "Upload your Admission Letter PDF within 60 seconds.",
-        ephemeral=True
-    )
 
-    def check(message):
-        return (
-            message.author == interaction.user
-            and message.channel == interaction.channel
-            and len(message.attachments) > 0
-        )
+    await interaction.response.defer(ephemeral=True)
 
-    try:
-        message = await bot.wait_for(
-            "message",
-            timeout=60,
-            check=check
-        )
+    os.makedirs("uploads", exist_ok=True)
 
-        # Get the uploaded attachment
-        attachment = message.attachments[0]
+    save_path = f"uploads/{interaction.user.id}.pdf"
 
-        # Make sure it's a PDF
-        if not attachment.filename.lower().endswith(".pdf"):
-            await interaction.followup.send(
-                "❌ That isn't a PDF.",
-                ephemeral=True
-            )
-            return
+    await pal.save(save_path)
 
+    # Continue with extract_text(save_path)...
         # Create uploads folder if it doesn't exist
         os.makedirs("uploads", exist_ok=True)
 
