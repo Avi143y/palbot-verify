@@ -178,7 +178,8 @@ async def verify(interaction: discord.Interaction):
 
         # Delete the uploaded PDF
         if os.path.exists(save_path):
-            os.remove(save_path)
+           await message.delete()
+           os.remove(save_path)
 
         # Success message
         await interaction.followup.send(
