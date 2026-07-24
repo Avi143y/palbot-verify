@@ -14,6 +14,7 @@ from dotenv import load_dotenv
 from verifier import extract_text, parse_details
 VERIFY_CHANNEL_NAME = "verify"
 LOG_CHANNEL_NAME = "verification-logs"
+STAFF_ROLE = "mimosas"
 load_dotenv()
 TOKEN = os.getenv("DISCORD_TOKEN")
 intents = discord.Intents.default()
@@ -22,6 +23,8 @@ intents.message_content = True
 bot = commands.Bot(
     command_prefix="!",
     intents=intents
+def is_staff(member: discord.Member):
+    return any(role.name == STAFF_ROLE for role in member.roles)
 )
 
 @bot.tree.command(name="ping", description="Check if the bot is alive.")
@@ -183,7 +186,12 @@ async def lookup(
     student_id: str | None = None,
     member: discord.Member | None = None
 ):
-
+    if not is_staff(interaction.user):
+    await interaction.response.send_message(
+        "❌ You don't have permission to use this command.",
+        ephemeral=True
+    )
+    return
     if student_id:
         data = get_by_student_id(student_id)
 
@@ -229,7 +237,12 @@ async def unverify(
     interaction: discord.Interaction,
     member: discord.Member
 ):
-
+    if not is_staff(interaction.user):
+    await interaction.response.send_message(
+        "❌ You don't have permission to use this command.",
+        ephemeral=True
+    )
+    return
     data = get_by_discord_id(member.id)
 
     if data is None:
@@ -297,6 +310,12 @@ async def on_ready():
     description="Verification statistics."
 )
 async def stats(interaction: discord.Interaction):
+    if not is_staff(interaction.user):
+    await interaction.response.send_message(
+        "❌ You don't have permission to use this command.",
+        ephemeral=True
+    )
+    return
 
     total = total_verified()
 
