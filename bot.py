@@ -28,11 +28,23 @@ bot = commands.Bot(
 async def ping(interaction: discord.Interaction):
     await interaction.response.send_message("🏓 Pong!")
 
-@app_commands.command(name="verify")
+@bot.tree.command(
+    name="verify",
+    description="Verify yourself using your SRMJCCA Admission Letter."
+)
 async def verify(
     interaction: discord.Interaction,
     pal: discord.Attachment
 ):
+    # Restrict to the verification channel
+    if interaction.channel.name != VERIFY_CHANNEL_NAME:
+        await interaction.response.send_message(
+            f"❌ Please use #{VERIFY_CHANNEL_NAME} to verify.",
+            ephemeral=True
+        )
+        return
+
+    # Make sure it's a PDF
     if not pal.filename.lower().endswith(".pdf"):
         await interaction.response.send_message(
             "❌ Please upload a PDF.",
@@ -46,29 +58,19 @@ async def verify(
 
     save_path = f"uploads/{interaction.user.id}.pdf"
 
-    await pal.save(save_path)
+    try:
+        # Save uploaded PDF
+        await pal.save(save_path)
 
-    # Continue with extract_text(save_path)...
-        # Create uploads folder if it doesn't exist
-        os.makedirs("uploads", exist_ok=True)
-
-        # Save the PDF
-        save_path = f"uploads/{interaction.user.id}.pdf"
-
-        file_bytes = await attachment.read()
-
-        with open(save_path, "wb") as f:
-            f.write(file_bytes)
-
-        # Read the PDF
+        # Read PDF
         text = extract_text(save_path)
         details = parse_details(text)
 
         print("========== PDF ==========")
         print(details)
         print("=========================")
-        # Validate the admission letter
 
+        # Validate admission letter
         if not details.get("valid_university"):
             await interaction.followup.send(
                 "❌ This doesn't appear to be an SRMJCCA admission letter.",
@@ -90,7 +92,7 @@ async def verify(
             )
             return
 
-        # Check if this Discord account is already verified
+        # Duplicate checks
         if is_discord_verified(interaction.user.id):
             await interaction.followup.send(
                 "❌ Your Discord account is already verified.",
@@ -98,7 +100,6 @@ async def verify(
             )
             return
 
-        # Check if this Student ID is already linked
         if is_student_verified(details["student_id"]):
             await interaction.followup.send(
                 "❌ This Student ID has already been verified.",
@@ -106,7 +107,7 @@ async def verify(
             )
             return
 
-        # Save verification to the database
+        # Save to database
         add_verification(
             interaction.user.id,
             str(interaction.user),
@@ -114,23 +115,22 @@ async def verify(
             details["student_name"]
         )
 
-        # Give the Verified role
+        # Give Verified role
         role = discord.utils.get(
             interaction.guild.roles,
             name="Verified"
         )
 
-        if role is not None:
+        if role:
             await interaction.user.add_roles(role)
 
-        # Log successful verification
+        # Log verification
         log_channel = discord.utils.get(
             interaction.guild.text_channels,
             name=LOG_CHANNEL_NAME
         )
 
         if log_channel:
-
             embed = discord.Embed(
                 title="✅ New Verification",
                 color=discord.Color.green()
@@ -156,23 +156,23 @@ async def verify(
 
             await log_channel.send(embed=embed)
 
-        # Delete the uploaded PDF
-        if os.path.exists(save_path):
-           await message.delete()
-           os.remove(save_path)
-
-        # Success message
         await interaction.followup.send(
             f"✅ Verification successful!\n"
             f"Welcome, **{details['student_name']}**!",
             ephemeral=True
         )
 
-    except TimeoutError:
+    except Exception as e:
+        print(e)
+
         await interaction.followup.send(
-            "⏰ Verification timed out.",
+            "❌ An error occurred while processing your verification.",
             ephemeral=True
         )
+
+    finally:
+        if os.path.exists(save_path):
+            os.remove(save_path)
 @bot.tree.command(
     name="lookup",
     description="Look up a verified student."
