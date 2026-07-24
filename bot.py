@@ -23,9 +23,9 @@ intents.message_content = True
 bot = commands.Bot(
     command_prefix="!",
     intents=intents
+)
 def is_staff(member: discord.Member):
     return any(role.name == STAFF_ROLE for role in member.roles)
-)
 
 @bot.tree.command(name="ping", description="Check if the bot is alive.")
 async def ping(interaction: discord.Interaction):
