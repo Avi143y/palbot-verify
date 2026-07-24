@@ -1,0 +1,4 @@
+discord.py
+PyMuPDF
+python-dotenv
+aiosqlite
