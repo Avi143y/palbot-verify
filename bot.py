@@ -186,9 +186,9 @@ async def lookup(
     student_id: str | None = None,
     member: discord.Member | None = None
 ):
-    if not is_staff(interaction.user):
+if not is_staff(interaction.user):
     await interaction.response.send_message(
-        "❌ You don't have permission to use this command.",
+        "❌ You don't have permission.",
         ephemeral=True
     )
     return
@@ -237,9 +237,9 @@ async def unverify(
     interaction: discord.Interaction,
     member: discord.Member
 ):
-    if not is_staff(interaction.user):
+if not is_staff(interaction.user):
     await interaction.response.send_message(
-        "❌ You don't have permission to use this command.",
+        "❌ You don't have permission.",
         ephemeral=True
     )
     return
@@ -310,9 +310,9 @@ async def on_ready():
     description="Verification statistics."
 )
 async def stats(interaction: discord.Interaction):
-    if not is_staff(interaction.user):
+if not is_staff(interaction.user):
     await interaction.response.send_message(
-        "❌ You don't have permission to use this command.",
+        "❌ You don't have permission.",
         ephemeral=True
     )
     return
