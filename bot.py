@@ -304,4 +304,22 @@ async def stats(interaction: discord.Interaction):
         f"📊 Verified Students: **{total}**"
     )
 
+@bot.tree.error
+async def on_app_command_error(
+    interaction: discord.Interaction,
+    error: discord.app_commands.AppCommandError
+):
+    print(error)
+
+    if interaction.response.is_done():
+        await interaction.followup.send(
+            "❌ Something went wrong.",
+            ephemeral=True
+        )
+    else:
+        await interaction.response.send_message(
+            "❌ Something went wrong.",
+            ephemeral=True
+        )
+
 bot.run(TOKEN)
